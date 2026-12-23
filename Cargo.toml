@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/mahjong-core",
+    "crates/mahjong-ai",
+    "crates/mahjong-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+repository = "https://github.com/bartleboeuf/Chinese-Mahjong"
+authors = ["Bart LEBOEUF"]
+keywords = ["game"]
+categories = ["game"]
+license = "MIT"
+readme = "README.md"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
