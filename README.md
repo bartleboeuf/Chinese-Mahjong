@@ -12,9 +12,11 @@
   - **Jade Green & Ivory:** Inspired by traditional Mahjong tiles and tabletop surfaces.
   - **Crimson Red:** Highlights the Red Dragon motif for instant recognizability.
   - **Gold:** Adds a classic, ornamental frame.
-- **Format:** The 1:1 PNG is embedded and scaled in the menu and About dialog; a multi-resolution `.ico` is embedded in Windows executables.
+- **Format:** The 1:1 PNG is embedded and scaled in the menu and About dialog; a multi-resolution `.ico` is embedded in Windows executables, and the macOS application bundle uses a `.icns` generated from the same artwork.
 
 ## Build & Run
+
+### Windows
 
 Requires Rust (`x86_64-pc-windows-msvc`) and Visual Studio C++ Build Tools.
 
@@ -34,6 +36,54 @@ Output binary: `target/release/chinese-mahjong.exe` (Windows).
 Release builds use ThinLTO, a single codegen unit, and symbol stripping to improve optimization and reduce executable size.
 
 > **Windows PATH note**: If GNU coreutils `link.exe` shadows MSVC's `link.exe`, run from a **Developer Command Prompt for VS** or call `vcvars64.bat` first.
+
+### macOS
+
+Requires Rust (edition 2024) and the Xcode Command Line Tools (`xcode-select --install`). Both Apple Silicon and Intel Macs are supported.
+
+```sh
+# Run tests (rules, scoring, AI soak)
+cargo test --workspace
+
+# Run debug build
+cargo run -p mahjong-app
+
+# Build self-contained release binary
+cargo build --release -p mahjong-app
+```
+
+Output binary: `target/release/chinese-mahjong`.
+
+#### Application bundle (.app)
+
+`scripts/package-macos.sh` builds the release binary and packages it as `dist/macos/Chinese Mahjong.app`, with the macOS icon and a zipped copy for distribution:
+
+```sh
+# Native build for this Mac
+scripts/package-macos.sh
+
+# Universal build (Apple Silicon + Intel), as produced by CI
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+scripts/package-macos.sh --universal
+
+# Launch the bundle
+open "dist/macos/Chinese Mahjong.app"
+```
+
+The bundle is ad-hoc signed, not signed with an Apple Developer ID and not notarized. When it is downloaded from the internet, macOS Gatekeeper may refuse to open it on the first launch. Right-click the app and choose **Open**, or remove the quarantine attribute:
+
+```sh
+xattr -dr com.apple.quarantine "Chinese Mahjong.app"
+```
+
+The macOS icon `crates/mahjong-app/resources/chinese-mahjong.icns` is generated from the existing Windows icon and logo:
+
+```sh
+python3 -m pip install Pillow
+python3 scripts/make-macos-icon.py
+```
+
+The [macOS app workflow](.github/workflows/macos-app.yml) builds the universal bundle on GitHub Actions and, when a release is published, attaches `Chinese-Mahjong-<version>-macos-universal.zip` to it.
 
 ## Headless Snapshots
 

@@ -1,0 +1,83 @@
+name: macOS app
+
+# Builds the macOS application bundle and, when a release is published,
+# attaches the zipped .app to that release next to the Windows binary.
+# Pushes, pull requests and manual runs only upload a workflow artifact.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "crates/**"
+      - "Cargo.toml"
+      - "chinese_majhong.png"
+      - "scripts/**"
+      - "packaging/macos/**"
+      - ".github/workflows/macos-app.yml"
+  pull_request:
+    paths:
+      - "crates/**"
+      - "Cargo.toml"
+      - "chinese_majhong.png"
+      - "scripts/**"
+      - "packaging/macos/**"
+      - ".github/workflows/macos-app.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build universal macOS app
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Test
+        run: cargo test --workspace
+
+      - name: Package .app
+        run: scripts/package-macos.sh --universal
+
+      - name: Inspect bundle
+        run: |
+          app="dist/macos/Chinese Mahjong.app"
+          plutil -lint "$app/Contents/Info.plist"
+          lipo -info "$app/Contents/MacOS/chinese-mahjong"
+          codesign --verify --strict --verbose=2 "$app"
+          ls -l dist/macos
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Chinese-Mahjong-macos-universal
+          path: dist/macos/Chinese-Mahjong-*-macos-universal.zip
+          if-no-files-found: error
+
+  attach-to-release:
+    name: Attach macOS app to release
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download workflow artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Chinese-Mahjong-macos-universal
+          path: dist
+
+      - name: Upload zip to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          ls -l dist
+          gh release upload "$TAG" dist/Chinese-Mahjong-*-macos-universal.zip --clobber --repo "$GITHUB_REPOSITORY"
