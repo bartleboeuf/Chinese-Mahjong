@@ -30,3 +30,5 @@ temp/
 .Trashes
 ehthumbs.db
 Thumbs.db
+# macOS packaging output
+/dist/
