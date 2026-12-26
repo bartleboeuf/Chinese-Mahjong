@@ -39,7 +39,7 @@ Release builds use ThinLTO, a single codegen unit, and symbol stripping to impro
 
 ### macOS
 
-Requires Rust (edition 2024) and the Xcode Command Line Tools (`xcode-select --install`). Both Apple Silicon and Intel Macs are supported.
+Requires Rust 1.101.0 or later and the Xcode Command Line Tools (`xcode-select --install`). The packaging script can produce Apple Silicon, Intel, or universal builds; launching those bundles on each architecture has not yet been verified.
 
 ```sh
 # Run tests (rules, scoring, AI soak)
@@ -70,7 +70,7 @@ scripts/package-macos.sh --universal
 open "dist/macos/Chinese Mahjong.app"
 ```
 
-The bundle is ad-hoc signed, not signed with an Apple Developer ID and not notarized. When it is downloaded from the internet, macOS Gatekeeper may refuse to open it on the first launch. Right-click the app and choose **Open**, or remove the quarantine attribute:
+The bundle is ad-hoc signed, not signed with an Apple Developer ID and not notarized. When it is downloaded from the internet, macOS Gatekeeper may refuse to open it on the first launch. On macOS 15 Sequoia and later, Control-click or right-click and choosing **Open** no longer bypasses Gatekeeper. Try to open the app, dismiss the block, then go to **System Settings > Privacy & Security** and choose **Open Anyway**. From a terminal, you can instead remove the quarantine attribute:
 
 ```sh
 xattr -dr com.apple.quarantine "Chinese Mahjong.app"
