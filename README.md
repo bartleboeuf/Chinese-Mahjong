@@ -70,13 +70,13 @@ scripts/package-macos.sh --universal
 open "dist/macos/Chinese Mahjong.app"
 ```
 
-The bundle is ad-hoc signed, not signed with an Apple Developer ID and not notarized. When it is downloaded from the internet, macOS Gatekeeper may refuse to open it on the first launch. On macOS 15 Sequoia and later, Control-click or right-click and choosing **Open** no longer bypasses Gatekeeper. Try to open the app, dismiss the block, then go to **System Settings > Privacy & Security** and choose **Open Anyway**. From a terminal, you can instead remove the quarantine attribute:
+The bundle is ad-hoc signed, not signed with an Apple Developer ID and not notarized. When it is downloaded from the internet, macOS Gatekeeper blocks it on the first launch. On macOS 15 Sequoia and later, Control-click or right-click and choosing **Open** no longer bypasses Gatekeeper. Try to open the app, dismiss the block, then go to **System Settings > Privacy & Security** and choose **Open Anyway**. On macOS 14 and earlier, you can instead Control-click or right-click the app and choose **Open**. From a terminal, you can remove the quarantine attribute, but only after you have confirmed that the download source is trusted:
 
 ```sh
 xattr -dr com.apple.quarantine "Chinese Mahjong.app"
 ```
 
-The macOS icon `crates/mahjong-app/resources/chinese-mahjong.icns` is generated from the existing Windows icon and logo:
+The macOS icon `crates/mahjong-app/resources/chinese-mahjong.icns` is already committed, so it does not need to be regenerated to build or run the app. If you do regenerate it, any recent Pillow release is sufficient; the command below does not pin a version. It is generated from the existing Windows icon and logo:
 
 ```sh
 python3 -m pip install Pillow
