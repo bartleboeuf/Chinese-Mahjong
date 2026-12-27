@@ -1,0 +1,126 @@
+name: Release
+
+# Runs on version tags (v*). Builds the Windows executable and the universal
+# macOS app, then publishes a GitHub release with both archives and checksums.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: none
+
+jobs:
+  build-windows:
+    name: Build Windows app
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Test
+        run: cargo test --workspace
+
+      - name: Build release executable
+        run: cargo build --release -p mahjong-app
+
+      - name: Package zip
+        run: |
+          $content = Get-Content Cargo.toml -Raw
+          $section = [regex]::Match($content, '(?s)\[workspace\.package\](.*?)(?=\r?\n\[|\z)').Groups[1].Value
+          $version = [regex]::Match($section, '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
+          if (-not $version) { throw "could not read workspace version from Cargo.toml" }
+
+          $exe = "target\release\chinese-mahjong.exe"
+          if (-not (Test-Path $exe)) { throw "$exe not found" }
+
+          New-Item -ItemType Directory -Force dist\windows | Out-Null
+          $zip = "dist\windows\Chinese-Mahjong-$version-windows-x86_64.zip"
+          Compress-Archive -Path $exe -DestinationPath $zip -Force
+
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  $(Split-Path $zip -Leaf)" | Set-Content -Encoding ascii "dist\windows\checksums-windows-x86_64.txt"
+          Get-ChildItem dist\windows
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-windows-x86_64
+          path: |
+            dist/windows/Chinese-Mahjong-*-windows-x86_64.zip
+            dist/windows/checksums-windows-x86_64.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  build-macos:
+    name: Build universal macOS app
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Test
+        run: cargo test --workspace
+
+      - name: Package .app
+        run: scripts/package-macos.sh --universal
+
+      - name: Inspect bundle
+        run: |
+          app="dist/macos/Chinese Mahjong.app"
+          plutil -lint "$app/Contents/Info.plist"
+          lipo -info "$app/Contents/MacOS/chinese-mahjong"
+          codesign --verify --strict --verbose=2 "$app"
+
+      - name: Generate checksum
+        run: |
+          cd dist/macos
+          shasum -a 256 Chinese-Mahjong-*-macos-universal.zip > checksums-macos-universal.txt
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-macos-universal
+          path: |
+            dist/macos/Chinese-Mahjong-*-macos-universal.zip
+            dist/macos/checksums-macos-universal.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  create-release:
+    name: Create GitHub release
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: ./release-assets
+
+      - name: Create release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: ./release-assets/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
