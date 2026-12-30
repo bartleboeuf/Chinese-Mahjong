@@ -78,7 +78,6 @@ pub fn toggle_quick_start(s: &mut AppState) {
 pub fn toggle_music(s: &mut AppState) {
     s.music_enabled = !s.music_enabled;
     crate::music::ENABLED.store(s.music_enabled, std::sync::atomic::Ordering::Relaxed);
-    crate::music::set_enabled(s.music_enabled);
 }
 
 pub fn toggle_hints(s: &mut AppState) {

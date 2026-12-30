@@ -21,7 +21,7 @@ fn main() {
     #[cfg(target_os = "windows")]
     rune::set_app_icon_resource(1);
 
-    music::start();
+    let _music = music::start();
 
     rune::run(AppSpec::<AppState> {
         scenes: &[
