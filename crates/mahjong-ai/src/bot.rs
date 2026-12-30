@@ -117,19 +117,18 @@ impl BotPolicy for HeuristicBot {
         if self.difficulty == Difficulty::Standard {
             let mut best_chow: Option<(i32, u8)> = None;
             for &opt in options {
-                if let (
-                    ClaimOption::Chow { start },
-                    mahjong_core::TileKind::Suit { suit, rank },
-                ) = (opt, tile.kind)
+                if let (ClaimOption::Chow { start }, mahjong_core::TileKind::Suit { suit, rank }) =
+                    (opt, tile.kind)
                 {
                     let mut next_hand = p.hand.clone();
                     for r in start..=start + 2 {
                         if r == rank {
                             continue;
                         }
-                        if let Some(pos) = next_hand.iter().position(|t| {
-                            t.kind == mahjong_core::TileKind::Suit { suit, rank: r }
-                        }) {
+                        if let Some(pos) = next_hand
+                            .iter()
+                            .position(|t| t.kind == mahjong_core::TileKind::Suit { suit, rank: r })
+                        {
                             next_hand.remove(pos);
                         }
                     }

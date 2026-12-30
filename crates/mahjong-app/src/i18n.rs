@@ -125,6 +125,17 @@ pub fn opt_indices(l: Lang, on: bool) -> &'static str {
     }
 }
 
+pub fn opt_music(l: Lang, on: bool) -> &'static str {
+    match (l, on) {
+        (Lang::En, true) => "Background Music: On",
+        (Lang::En, false) => "Background Music: Off",
+        (Lang::Fr, true) => "Musique de fond : Activée",
+        (Lang::Fr, false) => "Musique de fond : Désactivée",
+        (Lang::Zh, true) => "背景音乐：开",
+        (Lang::Zh, false) => "背景音乐：关",
+    }
+}
+
 pub fn btn_start_match(l: Lang) -> &'static str {
     match l {
         Lang::En => "Start Match",

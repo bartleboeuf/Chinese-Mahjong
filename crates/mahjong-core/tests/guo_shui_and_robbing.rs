@@ -34,9 +34,7 @@ fn south() -> TileKind {
 
 /// Characters 1-9 as three chows (ids `base..base+9`).
 fn characters_run(base: u8) -> Vec<Tile> {
-    (1..=9u8)
-        .map(|r| t(base + r - 1, characters(r)))
-        .collect()
+    (1..=9u8).map(|r| t(base + r - 1, characters(r))).collect()
 }
 
 /// Thirteen tiles waiting on a South: Dots 1-9 (three chows), Bamboo 1-1-1, one South.
@@ -65,11 +63,7 @@ fn kong_scenario(robbing_kong: bool) -> mahjong_core::GameState {
     let south_kind = south();
     state.players[0].melds = vec![Meld::Pung {
         kind: south_kind,
-        tiles: [
-            t(20, south_kind),
-            t(21, south_kind),
-            t(22, south_kind),
-        ],
+        tiles: [t(20, south_kind), t(21, south_kind), t(22, south_kind)],
         claimed_from: Seat(2),
         claimed_tile: t(22, south_kind),
     }];

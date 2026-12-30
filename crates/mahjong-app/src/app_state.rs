@@ -1,6 +1,7 @@
 use crate::i18n::{self, Lang};
 use mahjong_ai::Difficulty;
 use mahjong_core::{GameConfig, GameState, new_match, start_hand_immediately};
+use std::sync::atomic::Ordering;
 
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub enum Screen {
@@ -19,6 +20,7 @@ pub struct AppState {
     pub show_hints: bool,
     pub show_indices: bool,
     pub quick_start: bool,
+    pub music_enabled: bool,
     pub status_msg: String,
     pub now_sec: f64,
     pub next_ai_action_sec: f64,
@@ -41,6 +43,7 @@ impl Default for AppState {
             show_hints: true,
             show_indices: true,
             quick_start: true,
+            music_enabled: crate::music::ENABLED.load(Ordering::Relaxed),
             status_msg: i18n::msg_configure(lang).into(),
             now_sec: 0.0,
             next_ai_action_sec: 0.0,

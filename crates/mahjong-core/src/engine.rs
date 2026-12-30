@@ -228,7 +228,13 @@ fn handle_claim(
             eligible,
             responses,
             robbing_kong,
-        } => (*discarder, *tile, eligible.clone(), *responses, *robbing_kong),
+        } => (
+            *discarder,
+            *tile,
+            eligible.clone(),
+            *responses,
+            *robbing_kong,
+        ),
         _ => return Err(RuleError::WrongPhase("expected AwaitingClaims")),
     };
 

@@ -16,7 +16,8 @@ path = "src/main.rs"
 [dependencies]
 mahjong-core = { path = "../mahjong-core" }
 mahjong-ai = { path = "../mahjong-ai" }
-rune = { git = "https://github.com/anomalyco/rune", rev = "1e8b886a0770d29dbcf9d014a9925afad739d33f" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "1e8b886a0770d29dbcf9d014a9925afad739d33f"}
+rodio = { version = "0.21", default-features = false, features = ["playback", "mp3"] }
 
 [build-dependencies]
 winres = "0.1"

@@ -155,6 +155,17 @@ pub fn view_menu(s: &AppState) -> El {
                     .grow(1.0)
                     .on_press(controller::toggle_robbing_kong),
                 ),
+        )
+        .child(
+            row().gap(8.0).w_full().child(
+                button(
+                    "opt-music",
+                    i18n::opt_music(l, s.music_enabled),
+                    BtnKind::Subtle,
+                )
+                .grow(1.0)
+                .on_press(controller::toggle_music),
+            ),
         );
 
     let card = col()

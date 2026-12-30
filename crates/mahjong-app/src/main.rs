@@ -4,6 +4,7 @@ mod app_state;
 mod controller;
 mod i18n;
 mod logo;
+mod music;
 mod theme;
 mod tiles;
 mod views;
@@ -19,6 +20,8 @@ fn poll(s: &mut AppState, now: f64, _tx: &mut Tx) -> bool {
 fn main() {
     #[cfg(target_os = "windows")]
     rune::set_app_icon_resource(1);
+
+    music::start();
 
     rune::run(AppSpec::<AppState> {
         scenes: &[
