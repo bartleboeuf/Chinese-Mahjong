@@ -83,6 +83,14 @@ pub fn toggle_indices(s: &mut AppState) {
     s.show_indices = !s.show_indices;
 }
 
+pub fn toggle_guo_shui(s: &mut AppState) {
+    s.game.config.enable_guo_shui = !s.game.config.enable_guo_shui;
+}
+
+pub fn toggle_robbing_kong(s: &mut AppState) {
+    s.game.config.enable_robbing_kong = !s.game.config.enable_robbing_kong;
+}
+
 pub fn human_roll_dealer(s: &mut AppState) {
     if let Ok(events) = apply(&mut s.game, PlayerCommand::RollDealer { seat: Seat(0) }) {
         describe_events(s, &events);
@@ -196,10 +204,11 @@ pub fn human_next_hand(s: &mut AppState) {
     if let Ok(events) = apply(&mut s.game, PlayerCommand::NextHand) {
         s.selected_tile_id = None;
         describe_events(s, &events);
-        if s.quick_start && matches!(s.game.phase, GamePhase::WallBreak { .. }) {
-            if let Ok(ev2) = apply(&mut s.game, PlayerCommand::StartHand) {
-                describe_events(s, &ev2);
-            }
+        if s.quick_start
+            && matches!(s.game.phase, GamePhase::WallBreak { .. })
+            && let Ok(ev2) = apply(&mut s.game, PlayerCommand::StartHand)
+        {
+            describe_events(s, &ev2);
         }
         s.next_ai_action_sec = s.now_sec + 0.45;
     }
@@ -335,19 +344,22 @@ fn describe_events(s: &mut AppState, events: &[GameEvent]) {
                 if let GamePhase::AwaitingClaims {
                     responses,
                     eligible,
+                    robbing_kong,
                     ..
                 } = &s.game.phase
+                    && responses[s.human_seat().index()].is_none()
+                    && !eligible[s.human_seat().index()].is_empty()
                 {
-                    if responses[s.human_seat().index()].is_none()
-                        && !eligible[s.human_seat().index()].is_empty()
-                    {
-                        let tn = i18n::tile_name(l, tile.kind);
-                        s.status_msg = match l {
+                    let tn = i18n::tile_name(l, tile.kind);
+                    s.status_msg = if *robbing_kong {
+                        i18n::msg_rob_kong(l).into()
+                    } else {
+                        match l {
                             Lang::En => format!("Claim {tn}?"),
                             Lang::Fr => format!("Réclamer {tn} ?"),
                             Lang::Zh => format!("是否吃/碰/杠/和 {tn}？"),
-                        };
-                    }
+                        }
+                    };
                 }
             }
             GameEvent::MeldClaimed { seat, meld } => {

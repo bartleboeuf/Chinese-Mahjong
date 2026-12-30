@@ -39,6 +39,7 @@ pub fn new_match(config: GameConfig, seed: u64) -> GameState {
         phase,
         last_discard: None,
         last_dice: None,
+        guo_shui: [false; 4],
         history_events: Vec::new(),
     }
 }
@@ -79,6 +80,7 @@ pub fn prepare_fresh_wall(state: &mut GameState) {
     let wall_len = state.config.wall_stacks_per_side();
     state.wall = WallState::new(deck, wall_len);
     state.last_discard = None;
+    state.guo_shui = [false; 4];
     for seat in Seat::ALL {
         let wind = state.seat_wind(seat);
         state.player_mut(seat).reset_for_new_hand(wind);

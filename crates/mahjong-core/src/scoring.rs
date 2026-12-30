@@ -73,6 +73,7 @@ pub fn settle_all_flowers_win(state: &mut GameState, winner: Seat) -> HandOutcom
 }
 
 /// Evaluates the highest-scoring valid Mahjong interpretation for a 14-tile (with melds) hand.
+#[allow(clippy::too_many_arguments)] // public signature used by engine, rules, and tests
 pub fn score_winning_hand(
     hand: &[Tile],
     melds: &[Meld],
@@ -804,11 +805,9 @@ fn count_mixed_double_chows(chows: &[&EvalMeld]) -> u32 {
     let mut pairs = 0u32;
     for r in 1..=7 {
         let mut counts = [0usize; 3];
-        for m in chows {
-            if m.rank == r {
-                if let Some(s) = m.suit {
-                    counts[s.index()] += 1;
-                }
+        for m in chows.iter().filter(|m| m.rank == r) {
+            if let Some(s) = m.suit {
+                counts[s.index()] += 1;
             }
         }
         let suits_with = counts.iter().filter(|&&n| n > 0).count();

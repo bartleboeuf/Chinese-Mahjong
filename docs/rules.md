@@ -53,3 +53,5 @@ Derived from `rules/How-to-Play-Chinese-Mahjong.htm` (Cantonese-style core gamep
 | `All Chows 平和` | `strict_all_chows = true` | Source doc forbids honors and terminals |
 | Minimum fan | `0` (toggleable to `8`) | Casual default allows Chicken Hand |
 | `双明幺` / `七星不靠` / `全不靠` / `组合龙` | Implemented by Chinese definitions | Fixes typos/shifted English names in the HTML table |
+| Guo Shui 过水 | `enable_guo_shui = true` | After passing a legal Mahjong claim, that seat cannot win on discards until its next draw (a pung/chow claim does not draw) |
+| Robbing the Kong 抢杠 | `enable_robbing_kong = true` | Declaring an Added Kong (upgrading an exposed pung) opens a Mahjong-only window; a robbed kong pays like a discard win (the kong declarer is the sole payer). Concealed kongs cannot be robbed |

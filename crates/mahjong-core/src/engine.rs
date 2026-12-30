@@ -1,7 +1,8 @@
 use crate::config::TieBreaker;
 use crate::error::RuleError;
 use crate::rules::{
-    can_declare_self_draw, eligible_claims_for_discard, legal_added_kongs, legal_concealed_kongs,
+    can_declare_self_draw, eligible_claims_for_discard, eligible_claims_for_kong_robbery,
+    legal_added_kongs, legal_concealed_kongs,
 };
 use crate::scoring::{score_winning_hand, settle_all_flowers_win};
 use crate::setup::{
@@ -12,7 +13,7 @@ use crate::state::{
     ClaimDecision, ClaimOption, GameEvent, GamePhase, GameState, HandOutcome, Meld, PlayerCommand,
     Seat, TurnAction, WinInfo,
 };
-use crate::tile::TileKind;
+use crate::tile::{Tile, TileKind};
 
 pub fn apply(state: &mut GameState, cmd: PlayerCommand) -> Result<Vec<GameEvent>, RuleError> {
     let events = match cmd {
@@ -140,36 +141,39 @@ fn handle_turn(
             if !legal_added_kongs(state.player(seat)).contains(&kind) {
                 return Err(RuleError::IllegalKong("no matching exposed pung"));
             }
-            let p = state.player_mut(seat);
-            let tile_pos = p
+            let tile_pos = state
+                .player(seat)
                 .hand
                 .iter()
                 .position(|t| t.kind == kind)
                 .ok_or(RuleError::TileNotInHand)?;
-            let extra = p.hand.remove(tile_pos);
-            let meld_pos = p
-                .melds
-                .iter()
-                .position(|m| matches!(m, Meld::Pung { kind: k, .. } if *k == kind))
-                .ok_or(RuleError::IllegalKong("pung missing"))?;
-            let upgraded = match &p.melds[meld_pos] {
-                Meld::Pung {
-                    tiles,
-                    claimed_from,
-                    ..
-                } => Meld::AddedKong {
-                    kind,
-                    tiles: [tiles[0], tiles[1], tiles[2], extra],
-                    original_from: *claimed_from,
-                },
-                _ => unreachable!(),
-            };
-            p.melds[meld_pos] = upgraded.clone();
-            events.push(GameEvent::MeldClaimed {
-                seat,
-                meld: upgraded,
-            });
-            draw_replacement_and_continue(state, seat, &mut events);
+            let extra = state.player_mut(seat).hand.remove(tile_pos);
+
+            // Robbing the Kong: other players may win on the upgraded tile before the kong completes.
+            if state.config.enable_robbing_kong {
+                let eligible = eligible_claims_for_kong_robbery(state, seat, extra);
+                if eligible.iter().any(|v| !v.is_empty()) {
+                    let mut responses = [None; 4];
+                    for s in Seat::ALL {
+                        if eligible[s.index()].is_empty() {
+                            responses[s.index()] = Some(ClaimDecision::Pass);
+                        }
+                    }
+                    events.push(GameEvent::ClaimWindowOpened {
+                        discarder: seat,
+                        tile: extra,
+                    });
+                    state.phase = GamePhase::AwaitingClaims {
+                        discarder: seat,
+                        tile: extra,
+                        eligible,
+                        responses,
+                        robbing_kong: true,
+                    };
+                    return Ok(events);
+                }
+            }
+            complete_added_kong(state, seat, extra, &mut events);
         }
         TurnAction::Discard { tile_id } => {
             let pos = state
@@ -201,6 +205,7 @@ fn handle_turn(
                     tile,
                     eligible,
                     responses,
+                    robbing_kong: false,
                 };
             } else {
                 advance_to_draw(state, seat.next(), &mut events);
@@ -216,13 +221,14 @@ fn handle_claim(
     seat: Seat,
     decision: ClaimDecision,
 ) -> Result<Vec<GameEvent>, RuleError> {
-    let (discarder, tile, eligible, mut responses) = match &state.phase {
+    let (discarder, tile, eligible, mut responses, robbing_kong) = match &state.phase {
         GamePhase::AwaitingClaims {
             discarder,
             tile,
             eligible,
             responses,
-        } => (*discarder, *tile, eligible.clone(), *responses),
+            robbing_kong,
+        } => (*discarder, *tile, eligible.clone(), *responses, *robbing_kong),
         _ => return Err(RuleError::WrongPhase("expected AwaitingClaims")),
     };
 
@@ -230,13 +236,21 @@ fn handle_claim(
         return Err(RuleError::AlreadyResponded);
     }
 
-    if let ClaimDecision::Claim(opt) = decision {
-        if !eligible[seat.index()].contains(&opt) {
-            return Err(RuleError::IllegalClaim("option not eligible for seat"));
-        }
+    if let ClaimDecision::Claim(opt) = decision
+        && !eligible[seat.index()].contains(&opt)
+    {
+        return Err(RuleError::IllegalClaim("option not eligible for seat"));
     }
 
     responses[seat.index()] = Some(decision);
+
+    // Passing on a legal win forfeits winning on discards until this seat's next draw (Guo Shui)
+    if decision == ClaimDecision::Pass
+        && state.config.enable_guo_shui
+        && eligible[seat.index()].contains(&ClaimOption::Mahjong)
+    {
+        state.guo_shui[seat.index()] = true;
+    }
 
     // Wait until all eligible players respond
     if responses.iter().any(|r| r.is_none()) {
@@ -245,6 +259,7 @@ fn handle_claim(
             tile,
             eligible,
             responses,
+            robbing_kong,
         };
         return Ok(Vec::new());
     }
@@ -269,15 +284,14 @@ fn handle_claim(
         }
         // Move winning tile to single winner's hand so tile conservation invariant holds
         let single_winner = mahjong_claimants.len() == 1;
-        if single_winner {
-            if let Some(pos) = state
+        if single_winner
+            && let Some(pos) = state
                 .player(discarder)
                 .discards
                 .iter()
                 .rposition(|t| t.id == tile.id)
-            {
-                state.player_mut(discarder).discards.remove(pos);
-            }
+        {
+            state.player_mut(discarder).discards.remove(pos);
         }
         let mut wins = Vec::new();
         let mut deltas = [0i32; 4];
@@ -325,6 +339,12 @@ fn handle_claim(
             outcome: outcome.clone(),
         });
         state.phase = GamePhase::HandOver { outcome };
+        return Ok(events);
+    }
+
+    // Robbing the Kong: nobody won on the tile, so the Added Kong completes.
+    if robbing_kong {
+        complete_added_kong(state, discarder, tile, &mut events);
         return Ok(events);
     }
 
@@ -431,6 +451,40 @@ fn handle_claim(
     Ok(events)
 }
 
+/// Upgrades the exposed Pung matching `extra` to an Added Kong, then draws the replacement tile.
+fn complete_added_kong(
+    state: &mut GameState,
+    seat: Seat,
+    extra: Tile,
+    events: &mut Vec<GameEvent>,
+) {
+    let kind = extra.kind;
+    let p = state.player_mut(seat);
+    let meld_pos = p
+        .melds
+        .iter()
+        .position(|m| matches!(m, Meld::Pung { kind: k, .. } if *k == kind))
+        .expect("added kong requires an exposed pung");
+    let upgraded = match &p.melds[meld_pos] {
+        Meld::Pung {
+            tiles,
+            claimed_from,
+            ..
+        } => Meld::AddedKong {
+            kind,
+            tiles: [tiles[0], tiles[1], tiles[2], extra],
+            original_from: *claimed_from,
+        },
+        _ => unreachable!(),
+    };
+    p.melds[meld_pos] = upgraded.clone();
+    events.push(GameEvent::MeldClaimed {
+        seat,
+        meld: upgraded,
+    });
+    draw_replacement_and_continue(state, seat, events);
+}
+
 fn remove_matching_kind(
     state: &mut GameState,
     seat: Seat,
@@ -451,6 +505,8 @@ fn remove_matching_kind(
 }
 
 fn advance_to_draw(state: &mut GameState, seat: Seat, events: &mut Vec<GameEvent>) {
+    // Drawing ends any Guo Shui restriction for this seat
+    state.guo_shui[seat.index()] = false;
     let reserve = state.config.dead_wall_min_reserve;
     let Some(mut tile) = state.wall.draw_live(reserve) else {
         events.push(GameEvent::WallExhausted);
@@ -503,6 +559,7 @@ fn advance_to_draw(state: &mut GameState, seat: Seat, events: &mut Vec<GameEvent
 }
 
 fn draw_replacement_and_continue(state: &mut GameState, seat: Seat, events: &mut Vec<GameEvent>) {
+    state.guo_shui[seat.index()] = false;
     let Some(tile) = state.wall.draw_dead() else {
         events.push(GameEvent::WallExhausted);
         state.phase = GamePhase::HandOver {

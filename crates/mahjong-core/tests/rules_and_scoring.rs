@@ -13,9 +13,11 @@ fn s(suit: Suit, rank: u8) -> TileKind {
 
 #[test]
 fn tile_counts_and_bankroll_conserved_in_full_match_simulation() {
-    let mut cfg = GameConfig::default();
-    cfg.total_rounds = 1;
-    cfg.skip_seating_and_dealer_roll = true;
+    let cfg = GameConfig {
+        total_rounds: 1,
+        skip_seating_and_dealer_roll: true,
+        ..GameConfig::default()
+    };
     let mut state = new_match(cfg, 42);
     let init_total_tiles = state.config.total_tiles();
     let init_bankroll = state.total_bankroll();
@@ -279,9 +281,11 @@ fn scores_all_green_and_full_flush() {
 
 #[test]
 fn chow_only_eligible_for_next_ccw_player() {
-    let mut cfg = GameConfig::default();
-    cfg.include_flowers = false;
-    cfg.skip_seating_and_dealer_roll = true;
+    let cfg = GameConfig {
+        include_flowers: false,
+        skip_seating_and_dealer_roll: true,
+        ..GameConfig::default()
+    };
     let mut state = new_match(cfg, 7);
     apply(&mut state, PlayerCommand::StartHand).unwrap();
 

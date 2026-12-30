@@ -3,9 +3,11 @@ use mahjong_core::{GameConfig, GamePhase, HandOutcome, PlayerCommand, Seat, appl
 
 #[test]
 fn standard_ai_completes_full_match_with_invariants() {
-    let mut cfg = GameConfig::default();
-    cfg.total_rounds = 1;
-    cfg.skip_seating_and_dealer_roll = true;
+    let cfg = GameConfig {
+        total_rounds: 1,
+        skip_seating_and_dealer_roll: true,
+        ..GameConfig::default()
+    };
     let mut state = new_match(cfg, 12345);
     let bots = [
         HeuristicBot::new(Difficulty::Standard),

@@ -21,10 +21,10 @@ pub fn visible_tile_counts(state: &GameState, viewer: Seat) -> HandCounts {
         }
         for m in &p.melds {
             for t in m.tiles() {
-                if let Some(i) = t.kind.index() {
-                    if !m.is_concealed() || s == viewer {
-                        vis[i] += 1;
-                    }
+                if let Some(i) = t.kind.index()
+                    && (!m.is_concealed() || s == viewer)
+                {
+                    vis[i] += 1;
                 }
             }
         }

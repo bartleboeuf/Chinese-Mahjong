@@ -47,10 +47,10 @@ pub fn decompose_winning_hand(
     }
 
     // Lesser Honors (组合龙): 3 knitted 1-4-7/2-5-8/3-6-9 across 3 suits + 1 meld + 1 pair
-    if exposed_melds_count <= 1 {
-        if let Some(decomp) = check_lesser_honors(counts, exposed_melds_count) {
-            results.push(decomp);
-        }
+    if exposed_melds_count <= 1
+        && let Some(decomp) = check_lesser_honors(counts, exposed_melds_count)
+    {
+        results.push(decomp);
     }
 
     // Standard 4 melds + 1 pair
@@ -181,10 +181,8 @@ pub fn is_thirteen_orphans(counts: &HandCounts) -> bool {
 /// Seven distinct knitted triples across 3 suits + all 7 distinct honors (七星不靠).
 pub fn is_greater_honors(counts: &HandCounts) -> bool {
     // Must have 1 of each honor (indices 27..34)
-    for idx in 27..34 {
-        if counts[idx] != 1 {
-            return false;
-        }
+    if counts[27..34].iter().any(|&c| c != 1) {
+        return false;
     }
     // Remaining 7 tiles must be distinct singles forming subsets of 3 shifted knitted triples
     let perms = knitted_suit_permutations();

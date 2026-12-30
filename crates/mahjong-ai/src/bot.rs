@@ -51,10 +51,10 @@ impl BotPolicy for HeuristicBot {
             if let Some(&kind) = can_self_kong.first() {
                 return TurnAction::ConcealedKong { kind };
             }
-            if self.difficulty == Difficulty::Standard {
-                if let Some(&kind) = can_added_kong.first() {
-                    return TurnAction::AddedKong { kind };
-                }
+            if self.difficulty == Difficulty::Standard
+                && let Some(&kind) = can_added_kong.first()
+            {
+                return TurnAction::AddedKong { kind };
             }
         }
 
@@ -117,29 +117,31 @@ impl BotPolicy for HeuristicBot {
         if self.difficulty == Difficulty::Standard {
             let mut best_chow: Option<(i32, u8)> = None;
             for &opt in options {
-                if let ClaimOption::Chow { start } = opt {
-                    if let mahjong_core::TileKind::Suit { suit, rank } = tile.kind {
-                        let mut next_hand = p.hand.clone();
-                        for r in start..=start + 2 {
-                            if r == rank {
-                                continue;
-                            }
-                            if let Some(pos) = next_hand.iter().position(|t| {
-                                t.kind == mahjong_core::TileKind::Suit { suit, rank: r }
-                            }) {
-                                next_hand.remove(pos);
-                            }
+                if let (
+                    ClaimOption::Chow { start },
+                    mahjong_core::TileKind::Suit { suit, rank },
+                ) = (opt, tile.kind)
+                {
+                    let mut next_hand = p.hand.clone();
+                    for r in start..=start + 2 {
+                        if r == rank {
+                            continue;
                         }
-                        let next_shanten =
-                            estimate_shanten(&counts_from_tiles(&next_hand), p.melds.len() + 1);
-                        if next_shanten < current_shanten {
-                            match best_chow {
-                                None => best_chow = Some((next_shanten, start)),
-                                Some((s, _)) if next_shanten < s => {
-                                    best_chow = Some((next_shanten, start))
-                                }
-                                _ => {}
+                        if let Some(pos) = next_hand.iter().position(|t| {
+                            t.kind == mahjong_core::TileKind::Suit { suit, rank: r }
+                        }) {
+                            next_hand.remove(pos);
+                        }
+                    }
+                    let next_shanten =
+                        estimate_shanten(&counts_from_tiles(&next_hand), p.melds.len() + 1);
+                    if next_shanten < current_shanten {
+                        match best_chow {
+                            None => best_chow = Some((next_shanten, start)),
+                            Some((s, _)) if next_shanten < s => {
+                                best_chow = Some((next_shanten, start))
                             }
+                            _ => {}
                         }
                     }
                 }

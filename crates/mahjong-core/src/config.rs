@@ -43,6 +43,10 @@ pub struct GameConfig {
     pub chicken_hand_base_points: i32,
     pub total_rounds: u8,
     pub skip_seating_and_dealer_roll: bool,
+    /// After passing a legal Mahjong claim, a player cannot win on any discard until their next draw.
+    pub enable_guo_shui: bool,
+    /// An Added Kong opens a claim window so other players can win on the upgraded tile.
+    pub enable_robbing_kong: bool,
 }
 
 impl Default for GameConfig {
@@ -61,6 +65,8 @@ impl Default for GameConfig {
             chicken_hand_base_points: 1,
             total_rounds: 4,
             skip_seating_and_dealer_roll: false,
+            enable_guo_shui: true,
+            enable_robbing_kong: true,
         }
     }
 }

@@ -16,7 +16,7 @@ path = "src/main.rs"
 [dependencies]
 mahjong-core = { path = "../mahjong-core" }
 mahjong-ai = { path = "../mahjong-ai" }
-rune = { git = "https://github.com/anomalyco/rune", rev = "065620c2cdf791fddeb01a1d6cff79a6f8079685" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "1e8b886a0770d29dbcf9d014a9925afad739d33f" }
 
 [build-dependencies]
 winres = "0.1"

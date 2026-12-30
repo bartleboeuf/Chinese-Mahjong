@@ -132,6 +132,29 @@ pub fn view_menu(s: &AppState) -> El {
                     .grow(1.0)
                     .on_press(controller::toggle_indices),
                 ),
+        )
+        .child(
+            row()
+                .gap(8.0)
+                .w_full()
+                .child(
+                    button(
+                        "opt-guoshui",
+                        i18n::opt_guo_shui(l, s.game.config.enable_guo_shui),
+                        BtnKind::Subtle,
+                    )
+                    .grow(1.0)
+                    .on_press(controller::toggle_guo_shui),
+                )
+                .child(
+                    button(
+                        "opt-robkong",
+                        i18n::opt_robbing_kong(l, s.game.config.enable_robbing_kong),
+                        BtnKind::Subtle,
+                    )
+                    .grow(1.0)
+                    .on_press(controller::toggle_robbing_kong),
+                ),
         );
 
     let card = col()

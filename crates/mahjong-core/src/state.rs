@@ -294,10 +294,12 @@ pub enum GamePhase {
         can_tsumo: bool,
     },
     AwaitingClaims {
+        /// Seat that discarded `tile`, or the seat declaring an Added Kong when `robbing_kong` is set.
         discarder: Seat,
         tile: Tile,
         eligible: [Vec<ClaimOption>; 4],
         responses: [Option<ClaimDecision>; 4],
+        robbing_kong: bool,
     },
     HandOver {
         outcome: HandOutcome,
@@ -420,6 +422,8 @@ pub struct GameState {
     pub phase: GamePhase,
     pub last_discard: Option<(Seat, Tile)>,
     pub last_dice: Option<(Seat, (u8, u8))>,
+    /// Per seat: passed a winning claim, so cannot win on discards until that seat's next draw.
+    pub guo_shui: [bool; 4],
     pub history_events: Vec<GameEvent>,
 }
 

@@ -59,6 +59,28 @@ pub fn opt_min_fan(l: Lang, min_fan: u32) -> &'static str {
     }
 }
 
+pub fn opt_guo_shui(l: Lang, on: bool) -> &'static str {
+    match (l, on) {
+        (Lang::En, true) => "Guo Shui: On",
+        (Lang::En, false) => "Guo Shui: Off",
+        (Lang::Fr, true) => "Guo Shui : Activé",
+        (Lang::Fr, false) => "Guo Shui : Désactivé",
+        (Lang::Zh, true) => "过水：开",
+        (Lang::Zh, false) => "过水：关",
+    }
+}
+
+pub fn opt_robbing_kong(l: Lang, on: bool) -> &'static str {
+    match (l, on) {
+        (Lang::En, true) => "Robbing Kong: On",
+        (Lang::En, false) => "Robbing Kong: Off",
+        (Lang::Fr, true) => "Vol de kong : Activé",
+        (Lang::Fr, false) => "Vol de kong : Désactivé",
+        (Lang::Zh, true) => "抢杠：开",
+        (Lang::Zh, false) => "抢杠：关",
+    }
+}
+
 pub fn opt_ai(l: Lang, d: Difficulty) -> &'static str {
     match (l, d) {
         (Lang::En, Difficulty::Easy) => "AI: Easy",
@@ -284,6 +306,14 @@ pub fn btn_added_kong(l: Lang, code: &str) -> String {
         Lang::En => format!("Added Kong ({code})"),
         Lang::Fr => format!("Kong ajouté ({code})"),
         Lang::Zh => format!("加杠 ({code})"),
+    }
+}
+
+pub fn msg_rob_kong(l: Lang) -> &'static str {
+    match l {
+        Lang::En => "Robbing the Kong? Claim the tile to win.",
+        Lang::Fr => "Voler le kong ? Réclamez la tuile pour gagner.",
+        Lang::Zh => "抢杠？可选择和牌。",
     }
 }
 
@@ -674,6 +704,7 @@ pub fn guide_sections(l: Lang) -> &'static [(&'static str, &'static [&'static st
                     "A Chow is three consecutive ranks in one suit; it can only use the immediately previous player's discard. A Pung is three identical tiles and may claim a discard from any opponent.",
                     "A Kong is four identical tiles. It can be concealed from your hand, exposed by claiming a discard, or added by placing a fourth tile on an exposed Pung. After declaring a Kong, draw a replacement from the dead wall and then discard.",
                     "If several players claim one discard, Mahjong has priority, then Pung or Kong, then Chow. The player who makes a call reveals the meld and takes the next turn; other players are skipped as needed.",
+                    "Robbing the Kong: when a player adds a fourth tile to an exposed Pung, other players may claim that tile for Mahjong before the Kong completes. If nobody claims it, the Kong is completed and a replacement is drawn. Concealed Kongs cannot be robbed.",
                 ],
             ),
             (
@@ -681,6 +712,7 @@ pub fn guide_sections(l: Lang) -> &'static [(&'static str, &'static [&'static st
                 &[
                     "Call Mahjong when a legal winning tile completes your hand. You may win by drawing it yourself or by claiming another player's discard. Reveal the completed hand to score it.",
                     "The normal winning shape is four melds and a pair. The special shapes listed above do not use that ordinary structure. A hand can also end without a winner when the live wall is empty.",
+                    "Guo Shui: if you pass on a Mahjong claim you could have made, you may not win on any discard until you draw your next tile. Self-draw wins are not affected.",
                 ],
             ),
             (
@@ -739,6 +771,7 @@ pub fn guide_sections(l: Lang) -> &'static [(&'static str, &'static [&'static st
                     "Un Chow est une suite de trois rangs consécutifs de la même famille ; il ne peut utiliser que la défausse du joueur qui vient juste avant vous. Un Pung est formé de trois tuiles identiques et peut réclamer la défausse de n'importe quel adversaire.",
                     "Un Kong regroupe quatre tuiles identiques. Il peut être caché dans votre main, exposé en réclamant une défausse, ou ajouté à un Pung exposé avec la quatrième tuile. Après un Kong, piochez une tuile de remplacement dans le mur mort, puis défaussez.",
                     "Si plusieurs joueurs réclament la même tuile, Mahjong est prioritaire, puis Pung ou Kong, puis Chow. Le joueur qui annonce révèle sa combinaison et joue le tour suivant ; les joueurs intermédiaires sont sautés si nécessaire.",
+                    "Vol de kong : lorsqu'un joueur ajoute une quatrième tuile à un Pung exposé, les autres joueurs peuvent réclamer cette tuile pour Mahjong avant que le Kong ne soit complété. Si personne ne la réclame, le Kong est complété et une tuile de remplacement est piochée. Un Kong caché ne peut pas être volé.",
                 ],
             ),
             (
@@ -746,6 +779,7 @@ pub fn guide_sections(l: Lang) -> &'static [(&'static str, &'static [&'static st
                 &[
                     "Annoncez Mahjong lorsqu'une tuile gagnante complète une main valide. Vous pouvez gagner en la piochant vous-même ou en réclamant la défausse d'un autre joueur. Révélez alors votre main pour le décompte.",
                     "La forme normale comprend quatre combinaisons et une paire. Les formes spéciales ci-dessus n'utilisent pas cette structure ordinaire. Une manche peut aussi se terminer sans gagnant lorsque le mur vivant est vide.",
+                    "Guo Shui (过水) : si vous passez une réclamation Mahjong que vous pouviez faire, vous ne pouvez plus gagner sur aucune défausse avant d'avoir pioché votre prochaine tuile. Les victoires en autopiochage ne sont pas affectées.",
                 ],
             ),
             (
@@ -804,6 +838,7 @@ pub fn guide_sections(l: Lang) -> &'static [(&'static str, &'static [&'static st
                     "吃是同一花色中连续三张数牌，只能吃紧邻你之前那位玩家打出的牌。碰是三张相同的牌，可以碰任意对手打出的牌。",
                     "杠是四张相同的牌：可暗杠手中的四张牌、明杠别人打出的牌，或将已亮出的碰补成加杠。杠牌后从死墙补摸一张，再打出一张。",
                     "多人同时要同一张弃牌时，优先顺序是和牌，其次碰或杠，最后才是吃。成功鸣牌后亮出组合并接着行动；必要时会跳过其他玩家。",
+                    "抢杠：玩家将第四张牌加到已亮出的碰上时，其他玩家可在杠完成前以该牌和牌。若无人和牌，则杠牌完成并补摸一张。暗杠不能被抢。",
                 ],
             ),
             (
@@ -811,6 +846,7 @@ pub fn guide_sections(l: Lang) -> &'static [(&'static str, &'static [&'static st
                 &[
                     "摸到能完成合法牌型的牌，或有人打出你需要的牌时，选择“和牌”。自摸和牌来自自己的摸牌；点和则是拿取其他玩家的弃牌。和牌后亮出整手牌计分。",
                     "常规和牌为四组面子加一对将牌。上文列出的特殊牌型不遵循这套常规结构。活墙耗尽也会结束本局，但没有赢家。",
+                    "过水：若你放弃了一次本可和牌的点和，在摸下一张牌之前，你不能再点和任何弃牌。自摸不受影响。",
                 ],
             ),
             (
