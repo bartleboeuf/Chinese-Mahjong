@@ -43,7 +43,7 @@ Release builds use ThinLTO, a single codegen unit, and symbol stripping to impro
 
 ### macOS
 
-Requires Rust 1.101.0 or later and the Xcode Command Line Tools (`xcode-select --install`). The packaging script can produce Apple Silicon, Intel, or universal builds; launching those bundles on each architecture has not yet been verified.
+Requires Rust 1.85.0 or later (the workspace uses edition 2024) and the Xcode Command Line Tools (`xcode-select --install`). The packaging script can produce Apple Silicon, Intel, or universal builds; launching those bundles on each architecture has not yet been verified.
 
 ```sh
 # Run tests (rules, scoring, AI soak)
@@ -87,7 +87,7 @@ python3 -m pip install Pillow
 python3 scripts/make-macos-icon.py
 ```
 
-The [macOS app workflow](.github/workflows/macos-app.yml) builds the universal bundle on GitHub Actions and, when a release is published, attaches `Chinese-Mahjong-<version>-macos-universal.zip` to it.
+The [release workflow](.github/workflows/release.yml) runs on `v*` tags. It tests the workspace, builds the universal macOS bundle on GitHub Actions, and publishes a GitHub release with `Chinese-Mahjong-<version>-macos-universal.zip`, the Windows zip, and SHA-256 checksums.
 
 ## Headless Snapshots
 
@@ -114,13 +114,38 @@ cargo run -p mahjong-app -- --scene guide --snap guide.png
 | Toggle | Default | Alternative |
 | :--- | :--- | :--- |
 | Tile set | `144` (with Flowers & Seasons) | `136` (no Flowers/Seasons) |
-| Minimum fan | `0` (casual / Chicken Hand allowed) | `8` (Chinese Official minimum) |
+| Minimum fan | `0` (casual / Chicken Hand allowed) | `8` (Official) |
 | AI difficulty | `Standard` | `Easy` |
 | Setup flow | `Quick Deal` (skip dice rolls) | `Dice Rolls` (dealer + wall break) |
 | Wait hints | `On` (shows tenpai waits at 13 tiles) | `Off` |
 | Corner labels | `On` (`1D`, `5B`, `9C`, `E`, `R`, `F1`) | `Off` |
+| Guo Shui | `On` (passing a Mahjong claim blocks discard wins until your next draw) | `Off` |
+| Robbing Kong | `On` (an Added Kong can be robbed for Mahjong) | `Off` |
+| Background music | `On` (“Bamboo and Jade”) | `Off` |
 
 ## Documentation
 
 - [architecture.md](docs/architecture.md) — crates, state machine, AI, and Rune rendering.
 - [rules.md](docs/rules.md) — ruleset, scoring table, and config defaults.
+
+## Contributing
+
+Contributions are welcome. Before opening a pull request:
+
+1. Run the test suite and make sure it passes: `cargo test --workspace`.
+2. Keep `mahjong-core` free of external dependencies and keep rules logic out of `mahjong-app`. The app should only render state and send commands.
+3. If you change a rule, scoring pattern, or config default, update [rules.md](docs/rules.md) in the same pull request.
+4. If you change the crate layout, state machine, or AI behaviour, update [architecture.md](docs/architecture.md).
+5. Describe the gameplay effect of your change in the pull request, and include a headless snapshot (`--snap`) for UI changes.
+
+Bug reports and feature requests are best filed as GitHub issues, with the steps to reproduce and the tile set and options used.
+
+By contributing, you agree that your contributions are licensed under the MIT License.
+
+## Author
+
+Bart LEBOEUF — [github.com/bartleboeuf](https://github.com/bartleboeuf)
+
+## License
+
+This project is licensed under the MIT License. Copyright (c) 2026 Bart LEBOEUF. See [LICENSE](LICENSE) for the full text.
